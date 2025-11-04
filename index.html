@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cecybot - Asistente Virtual</title>
+    <style>
+        :root {
+            --primary-color: #5600f7;
+            --secondary-color: #c41212;
+            --accent-color: #cc1c0f;
+            --barber-color: #c90b0b;
+            --light-color: #9abdeb;
+            --dark-color: #34495e;
+            --success-color: #48cc2e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #2a2c2e;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+          background-color: #1900ff;
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+            border-radius: 10px 10px 0 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header::before {
+            content: "💈";
+            position: absolute;
+            font-size: 60px;
+            right: 32px;
+            top: 0px;
+        }
+        
+        header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 5px;
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 800px;
+            margin: 20px auto;
+            background-color: rgb(255, 255, 255);
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .chat-header {
+          background-color: #2a2c2e;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .chat-header .bot-avatar {
+            width: 40px;
+            height: 40px;
+            background-color: rgb(255, 255, 255);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--secondary-color);
+            font-weight: bold;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .bot-message {
+            align-self: flex-start;
+            background-color: var(--light-color);
+            border-bottom-left-radius: 5px;
+            color: var(--dark-color);
+        }
+        
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(to right, var(--secondary-color), var(--barber-color));
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .chat-input-container {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid #eee;
+            background-color: white;
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        .chat-input:focus {
+            border-color: var(--secondary-color);
+        }
+        
+        .send-button {
+            background: linear-gradient(to right, var(--secondary-color), var(--barber-color));
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            margin-left: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s;
+        }
+        
+        .send-button:hover {
+            transform: scale(1.05);
+        }
+        
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-top: 1px solid #eee;
+        }
+        
+        .suggestion {
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            padding: 8px 15px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .suggestion:hover {
+            color: white;
+            border-color: var(--secondary-color);
+        }
+        
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            padding: 5px 15px;
+            color: #777;
+            font-style: italic;
+        }
+        
+        .typing-dots {
+            display: flex;
+            margin-left: 5px;
+        }
+        
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background-color: #777;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        
+        .topics {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 15px 0;
+        }
+        
+        .topic-btn {
+            padding: 8px 20px;
+            border: 2px solid var(--secondary-color);
+            border-radius: 25px;
+            background-color: white;
+            color: var(--secondary-color);
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .topic-btn.active {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
+        .topic-btn.barber {
+            border-color: var(--barber-color);
+            color: var(--barber-color);
+        }
+        
+        .topic-btn.barber.active {
+            background-color: var(--barber-color);
+            color: white;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            color: #777;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .chat-container {
+                height: 75vh;
+            }
+            
+            .message {
+                max-width: 90%;
+            }
+            
+            .topics {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CECY-BOT</h1>
+            <p>Asistente virtual para trámites y servicios de barbería</p>
+        </header>
+        
+        <div class="topics">
+            <button class="topic-btn active" id="school-topic">Trámites Escolares</button>
+            <button class="topic-btn barber" id="barber-topic">Servicios de Barbería</button>
+        </div>
+        
+        <div class="chat-container">
+            <div class="chat-header">
+                <div class="bot-avatar">C</div>
+                <div>
+                    <h2>Cecybot</h2>
+                </div>
+            </div>
+            
+            <div class="chat-messages" id="chat-messages">
+            </div>
+                 
+            
+            <div class="suggestions" id="school-suggestions">
+                <div class="suggestion" data-question="Como solicito constancia">Solicitar constancia</div>
+                <div class="suggestion" data-question="Cuando son reinscripciones">Fechas de reinscripción</div>
+                <div class="suggestion" data-question="Donde entrego documentos de vinculacion">Documentos de vinculación</div>
+                <div class="suggestion" data-question="Que documentos necesito para inscribirme">Documentos para inscripción</div>
+            </div>
+            
+            <div class="suggestions" id="barber-suggestions" style="display: none;">
+                <div class="suggestion" data-question="Que servicios ofrecen">Servicios disponibles</div>
+                <div class="suggestion" data-question="Cual es el horario">Horario de atención</div>
+                <div class="suggestion" data-question="Cuanto cuesta un corte">Precio de corte</div>
+                <div class="suggestion" data-question="Necesito reservar cita">Reservar cita</div>
+            </div>
+            
+            
+            
+            <div class="chat-input-container">
+                <input type="text" class="chat-input" id="user-input" placeholder="Escribe tu pregunta..." autocomplete="off">
+                <button class="send-button" id="send-button">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M22 2L11 13" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        
+        <footer>
+            <p>CECY-BOT MEJORADO</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatMessages = document.getElementById('chat-messages');
+            const userInput = document.getElementById('user-input');
+            const sendButton = document.getElementById('send-button');
+            const schoolTopicBtn = document.getElementById('school-topic');
+            const barberTopicBtn = document.getElementById('barber-topic');
+            const schoolSuggestions = document.getElementById('school-suggestions');
+            const barberSuggestions = document.getElementById('barber-suggestions');
+            
+            let currentTopic = 'school'; 
+            
+            const schoolKnowledge = {
+                "hola": "¡Hola! Soy Cecybot, tu asistente virtual. ¿En qué puedo ayudarte?",
+                "como solicito constancia": "Para solicitar una constancia, debes ingresar al sistema SIIAE con tus credenciales, dirigirte a la sección de 'Trámites' y seleccionar 'Generar Constancia'. Si tienes problemas, acude al departamento de Control Escolar.",
+                "como solicito una constancia": "Para solicitar una constancia, debes ingresar al sistema SIIAE con tus credenciales, dirigirte a la sección de 'Trámites' y seleccionar 'Generar Constancia'. Si tienes problemas, acude al departamento de Control Escolar.",
+                "cuando son reinscripciones": "Las reinscripciones para el próximo semestre son del 15 al 30 de enero de 2024, según el calendario oficial. Te recomendamos estar atento a las fechas para no perder el periodo.",
+                "donde entrego documentos de vinculacion": "Los documentos de vinculación se entregan en el departamento de Vinculación, ubicado en el edificio B, primer piso, en un horario de 9:00 a 14:00 horas.",
+                "que documentos necesito para inscribirme": "Para inscribirte necesitas: Acta de nacimiento (original y copia), CURP, Certificado de secundaria, 4 fotografías tamaño infantil y Comprobante de domicilio. Consulta en Control Escolar si requieres documentos adicionales.",
+                "requisitos para reinscripcion": "Para la reinscripción necesitas: No adeudar materias del semestre anterior, tener al menos el 80% de asistencia, estar al corriente con los pagos y presentar la boleta de calificaciones del semestre anterior.",
+                "fechas de inscripcion": "Las inscripciones para alumnos de nuevo ingreso son del 5 al 20 de agosto de 2024. Para reinscripciones, del 15 al 30 de enero de 2024. Consulta el calendario oficial en el sitio web del plantel.",
+                "horario de atencion": "El horario de atención en Control Escolar es de lunes a viernes de 8:00 a 15:00 horas. En Vinculación, de 9:00 a 14:00 horas.",
+                "costos de inscripcion": "La inscripción tiene un costo de $350 pesos, que incluye seguro escolar y credencial. Los pagos se realizan en la caja del plantel.",
+                "como contacto a control escolar": "Puedes contactar a Control Escolar al teléfono (55) 1234-5678 o por correo electrónico: control@cecytej.edu.mx. También puedes acudir personalmente al edificio administrativo.",
+                "gracias": "¡De nada! Estoy aquí para ayudarte. Si tienes más preguntas, no dudes en consultarme.",
+                "adios": "¡Hasta luego! Recuerda que puedes volver cuando necesites ayuda con tus trámites.",
+                "default": "Lo siento, no tengo información sobre eso. Por favor, FORMULA BIEN TU PREGUNTA."
+            };
+            
+            const barberKnowledge = {
+                "hola": "¡Hola! Bienvenido a nuestra barbería. ¿En qué puedo ayudarte hoy?",
+                "que servicios ofrecen": "Ofrecemos corte de cabello, arreglo de barba, afeitado clásico, tintura de cabello, mascarillas faciales y tratamientos capilares. También tenemos servicios especiales para niños.",
+                "cual es el horario": "Nuestro horario de atención es de lunes a sábado de 9:00 a 20:00 horas, y los domingos de 10:00 a 16:00 horas.",
+                "cuanto cuesta un corte": "El corte de cabello tiene un precio de $150 pesos. El arreglo de barba cuesta $100 pesos, y el servicio completo (corte + barba) tiene un precio especial de $220 pesos.",
+                "necesito reservar cita": "Sí, recomendamos reservar cita para garantizar tu horario preferido. Puedes hacerlo por teléfono al (55) 9876-5432 o a través de nuestra página web.",
+                "tienen promociones": "Sí, tenemos promociones los miércoles: 2x1 en cortes de cabello para estudiantes. También ofrecemos un 20% de descuento en tu primer servicio.",
+                "aceptan tarjetas": "Sí, aceptamos todas las tarjetas de crédito y débito, además de pagos con transferencia y efectivo.",
+                "donde estan ubicados": "Estamos ubicados en Av. Principal #123, Colonia Centro. A dos cuadras del metro Bellas Artes.",
+                "que productos utilizan": "Utilizamos productos de alta calidad como American Crew, Layrite y Reuzel. Todos nuestros productos están disponibles para la venta.",
+                "hacen servicios a domicilio": "Por el momento no ofrecemos servicios a domicilio, pero estamos trabajando para implementarlos próximamente.",
+                "tienen estacionamiento": "Sí, contamos con estacionamiento gratuito para nuestros clientes por 2 horas.",
+                "gracias": "¡De nada! Esperamos verte pronto en nuestra barbería.",
+                "adios": "¡Hasta luego! No dudes en visitarnos cuando necesites un buen corte.",
+                "default": "Lo siento, no tengo información sobre ese tema de la barbería. ¿Podrías reformular tu pregunta?"
+            };
+            
+            function changeTopic(topic) {
+                currentTopic = topic;
+                
+                if (topic === 'school') {
+                    schoolTopicBtn.classList.add('active');
+                    barberTopicBtn.classList.remove('active');
+                    schoolSuggestions.style.display = 'flex';
+                    barberSuggestions.style.display = 'none';
+                    addMessage("Ahora estoy en modo de trámites escolares. ¿En qué puedo ayudarte?");
+                } else {
+                    schoolTopicBtn.classList.remove('active');
+                    barberTopicBtn.classList.add('active');
+                    schoolSuggestions.style.display = 'none';
+                    barberSuggestions.style.display = 'flex';
+                    addMessage("Ahora estoy en modo de servicios de barbería. ¿En qué puedo ayudarte?");
+                }
+            }
+            
+            function addMessage(text, isUser = false) {
+                const messageDiv = document.createElement('div');
+                messageDiv.classList.add('message');
+                messageDiv.classList.add(isUser ? 'user-message' : 'bot-message');
+                messageDiv.textContent = text;
+                chatMessages.appendChild(messageDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            function showTypingIndicator() {
+                const typingDiv = document.createElement('div');
+                typingDiv.classList.add('typing-indicator');
+                typingDiv.id = 'typing-indicator';
+                typingDiv.innerHTML = 'Cecybot está escribiendo<span class="typing-dots"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>';
+                chatMessages.appendChild(typingDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            function hideTypingIndicator() {
+                const typingIndicator = document.getElementById('typing-indicator');
+                if (typingIndicator) {
+                    typingIndicator.remove();
+                }
+            }
+            
+            function processUserInput() {
+                const input = userInput.value.trim().toLowerCase();
+                if (input === '') return;
+                
+                addMessage(input, true);
+                userInput.value = '';
+                
+                showTypingIndicator();
+                
+                setTimeout(() => {
+                    hideTypingIndicator();
+                    
+                    let knowledgeBase = currentTopic === 'school' ? schoolKnowledge : barberKnowledge;
+                    let response = knowledgeBase.default;
+                    
+                    for (const key in knowledgeBase) {
+                        if (input.includes(key) && key !== 'default') {
+                            response = knowledgeBase[key];
+                            break;
+                        }
+                    }
+                    
+                    addMessage(response);
+                }, 1000 + Math.random() * 1000); 
+            }
+            
+            sendButton.addEventListener('click', processUserInput);
+            
+            userInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    processUserInput();
+                }
+            });
+            
+            schoolTopicBtn.addEventListener('click', () => changeTopic('school'));
+            barberTopicBtn.addEventListener('click', () => changeTopic('barber'));
+            
+            document.querySelectorAll('.suggestion').forEach(suggestion => {
+                suggestion.addEventListener('click', function() {
+                    userInput.value = this.getAttribute('data-question');
+                    processUserInput();
+                });
+            });
+            
+            setTimeout(() => {
+                addMessage("¡Hola! Soy Cecybot, tu asistente virtual. Puedo ayudarte con trámites de inscripción y también con información sobre nuestros servicios de barbería. Selecciona un tema para comenzar.");
+            }, 500);
+        });
+    </script>
+</body>
+</html>
